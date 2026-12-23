@@ -266,7 +266,7 @@ export function proposeMargin(s: Surface, supports: Support[], inset = 0.9): V3[
   const loop = contour(sd, nx, ny).map(([x, y]) => [x0 + x * h, y0 + y * h] as V2);
   if (loop.length < 8) return [];
   const pts: V3[] = [];
-  for (const [x, y] of thin(loop, 0.22, 5.5)) {
+  for (const [x, y] of thin(loop, 0.3, 7)) {
     const p = onTissue(s, x, y);
     if (p) pts.push(p);
   }

@@ -642,6 +642,7 @@ export function build(s: Surface, bar: BarDesign, plan: Plan, quality: 'preview'
   if (open / area > 0.002) warnings.push('The bar comes through the teeth where it is marked red. Lower it or narrow the sides.');
   const low = Math.min(...plan.loop.map((q, i) => (i % 3 ? Infinity : F.topZ(q[0], q[1]) - q[2])));
   if (low < 1) warnings.push(`The bar is only ${Math.max(0, low).toFixed(1)} mm high at its lowest place.`);
+  if (!bar.supports.length) warnings.push('No supports are marked for this bar, so any screw channel through it counts as a hole.');
   for (const [i, q] of bar.supports.entries())
     if (!pointInLoop(plan.loop, q.base[0], q.base[1]))
       warnings.push(`Support ${String(i + 1).padStart(2, '0')} is outside the margin line.`);
@@ -668,18 +669,25 @@ export function build(s: Surface, bar: BarDesign, plan: Plan, quality: 'preview'
 
 export function preview(b: Built, quality: 'preview' | 'final' = 'preview'): SeparatorResult {
   // The skirt under the margin is only there to cut with, so it is not shown.
+  // A narrow band of it stays, trimmed level with the margin, to show where the line runs.
+  const BAND = -0.35;
   const keep: number[] = [];
   const tag: number[] = [];
+  const pos = b.bar.pos.slice();
+  const low = new Uint8Array(pos.length / 3);
+  for (let i = 0; i < low.length; i++) {
+    const r = b.field.rise(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]);
+    if (r > BAND) continue;
+    low[i] = 1;
+    pos[i * 3 + 2] += BAND - r;
+  }
   const nf = b.bar.idx.length / 3;
   for (let f = 0; f < nf; f++) {
-    if (b.tags[f] === 5) {
-      const { c } = faceFrame(b.bar, f);
-      if (b.field.rise(...c) < -0.5) continue;
-    }
+    if (low[b.bar.idx[f * 3]] && low[b.bar.idx[f * 3 + 1]] && low[b.bar.idx[f * 3 + 2]]) continue;
     keep.push(b.bar.idx[f * 3], b.bar.idx[f * 3 + 1], b.bar.idx[f * 3 + 2]);
     tag.push(b.tags[f]);
   }
-  const m = shade({ pos: b.bar.pos, idx: new Uint32Array(keep) }, quality === 'final' ? 40 : 50);
+  const m = shade({ pos, idx: new Uint32Array(keep) }, quality === 'final' ? 40 : 50);
   const t = new Uint8Array(tag.length * 3);
   for (let i = 0; i < t.length; i++) t[i] = tag[(i / 3) | 0];
   return { mesh: { ...m, tag: t }, info: b.info };

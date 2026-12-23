@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "e2e": "node e2e/workflow.mjs",
+    "e2e": "node e2e/workflow.mjs && node e2e/tools.mjs",
     "demo": "rolldown scripts/make-demo.ts --platform node --external manifold-3d -d node_modules/.demo && node node_modules/.demo/make-demo.js"
   },
   "dependencies": {

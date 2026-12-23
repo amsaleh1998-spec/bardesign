@@ -179,12 +179,12 @@ export function sampleHybrid(edge = 0.34): Tri {
       const s = w[0] * c.d[0] + w[1] * c.d[1] + w[2] * c.d[2];
       const r = Math.sqrt(Math.max(0, w[0] ** 2 + w[1] ** 2 + w[2] ** 2 - s * s));
       if (r > 6) continue;
-      d = smax(d, Math.min(3.1 - r, s, 6 - s), 1.1);
-      d = Math.min(d, s < 1.2 && r < 4.6 ? Math.max(s, r - 4.6) : 1e3);
+      d = smax(d, smin(3.1 - r, Math.min(s, 6 - s), 0.5), 1.1);
+      if (s < 1.2 && r < 4.6) d = Math.min(d, s < 0 ? s : 1e3);
       const bore = s < 1.9 ? 2.35 : 1.25;
       hole = Math.max(hole, bore - r);
     }
-    return Math.min(d, -hole);
+    return smin(d, -hole, 0.3);
   };
   const solid = Manifold.levelSet(sdf, { min: [-35, -44, BASE - 3], max: [35, 26, 2] }, edge, 0, 0.01);
   const piece = solid.decompose().sort((a, b) => b.volume() - a.volume())[0];
