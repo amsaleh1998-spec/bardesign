@@ -8,7 +8,7 @@ import { Surface, transformTri } from '../src/geom/surface';
 import { newBar } from '../src/geom/types';
 
 await initKernel();
-const b = readFileSync('public/demo.stl');
+const b = readFileSync('samples/demo.stl');
 export const raw = parseMesh(b.buffer.slice(b.byteOffset, b.byteOffset + b.length) as ArrayBuffer, 'demo.stl');
 export const loaded = toSolid(raw);
 export const M = levelAutomatically(raw, loaded.solid);

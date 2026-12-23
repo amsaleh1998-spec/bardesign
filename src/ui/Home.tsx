@@ -1,5 +1,5 @@
 import { Archive, ArchiveRestore, Box, FolderOpen, Plus, Search, Trash2, Upload, X } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { createElement, useEffect, useRef, useState } from 'react';
 import type { CaseDoc, CaseStatus } from '../db';
 import { ACCEPT } from '../geom/files';
 import { createCase, deleteForever, isRemembered, openCase, openDemo, setStatus, STEPS, useStore } from '../store';
@@ -40,6 +40,8 @@ export function Home() {
           <button type="button" className="ghost" onClick={() => void openDemo()}>
             <Box size={18} /> Open the demo case
           </button>
+          {/* Drawn by claude.ai when the app is hosted there; empty elsewhere. */}
+          {createElement('claude-share')}
           <input
             ref={many}
             id="many"

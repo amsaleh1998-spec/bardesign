@@ -23,7 +23,7 @@ npm run dev      # http://localhost:5173
 npm run build    # static site in dist/, works from any folder or host
 npm test         # geometry tests
 npm run e2e      # after a build: drives the app in Chromium (needs Playwright)
-npm run demo     # regenerate public/demo.stl
+npm run demo     # regenerate the demo arch (samples/demo.stl, public/demo.json)
 ```
 
 No environment variables and no secrets are needed.

@@ -174,19 +174,20 @@ export async function createCase(n: NewCase, openIt = true) {
 
 export async function openDemo() {
   const file = await job('Fetching the demo arch', async (p) => {
-    const r = await fetch('./demo.stl');
+    const r = await fetch('./demo.json');
     if (!r.ok || !r.body) throw new Error('The demo file could not be loaded.');
-    const parts: BlobPart[] = [];
-    let got = 0;
+    const text = new TextDecoder();
     const rd = r.body.getReader();
+    let json = '';
     for (;;) {
       const { done, value } = await rd.read();
       if (done) break;
-      parts.push(value as BlobPart);
-      got += value.length;
-      p(`Fetching the demo arch, ${(got / 1e6).toFixed(1)} MB`, Math.min(0.95, got / 5.7e6));
+      json += text.decode(value, { stream: true });
+      p(`Fetching the demo arch, ${(json.length / 1e6).toFixed(1)} MB`, Math.min(0.95, json.length / 3.5e6));
     }
-    return new File(parts, 'demo-all-on-4.stl');
+    const packed = Uint8Array.from(atob((JSON.parse(json) as { gzip: string }).gzip), (c) => c.charCodeAt(0));
+    const stl = await new Response(new Blob([packed]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+    return new File([stl], 'demo-all-on-4.stl');
   });
   if (file) await createCase({ label: 'Demo: All-on-4 hybrid', patient: '', part: file });
 }

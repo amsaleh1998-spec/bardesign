@@ -40,8 +40,8 @@ try {
   await button('New case').click();
   await page.fill('#patient', 'Sample Patient');
   await page.fill('#label', 'Bench test');
-  await page.setInputFiles('#part', 'public/demo.stl');
-  await page.setInputFiles('#jaw', 'public/demo.stl');
+  await page.setInputFiles('#part', 'samples/demo.stl');
+  await page.setInputFiles('#jaw', 'samples/demo.stl');
   await button('Open in the studio').click();
   await button('Level automatically').click({ timeout: 60000 });
   await idle();
