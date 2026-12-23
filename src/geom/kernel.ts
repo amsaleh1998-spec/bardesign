@@ -103,7 +103,7 @@ export function patchHoles(tri: Tri): Tri {
 }
 
 /** Rebuild a broken mesh as a clean solid by sampling its signed distance. */
-function rebuild(tri: Tri, edge: number): Manifold | null {
+export function rebuild(tri: Tri, edge: number): Manifold | null {
   const { Manifold } = kernel();
   const s = new Surface(tri);
   const pad = 1.2;

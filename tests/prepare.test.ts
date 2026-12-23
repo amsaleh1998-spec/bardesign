@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseMesh, writeSTL } from '../src/geom/files';
-import { toSolid } from '../src/geom/kernel';
+import { rebuild, toSolid } from '../src/geom/kernel';
 import { marginOnSurface, pointInLoop, selfCrosses } from '../src/geom/margin';
 import { alignToPoints, flip } from '../src/geom/orient';
 import { SAMPLE_IMPLANTS } from '../src/geom/sample';
@@ -25,6 +25,19 @@ describe('loading', () => {
     const idx = raw.idx.slice();
     for (let i = 0; i < idx.length; i += 3) [idx[i], idx[i + 1]] = [idx[i + 1], idx[i]];
     expect(toSolid({ pos: raw.pos, idx }).solid.volume()).toBeGreaterThan(0);
+  });
+  it('repairs scattered missing and flipped faces', () => {
+    const idx = Array.from(raw.idx).filter((_, i) => Math.floor(i / 3) % 97 !== 0);
+    for (let i = 0; i < idx.length; i += 3 * 41) [idx[i], idx[i + 1]] = [idx[i + 1], idx[i]];
+    const { info, solid } = toSolid({ pos: raw.pos, idx: new Uint32Array(idx) });
+    expect(info.repaired).toBe('patched');
+    expect(Math.abs(solid.volume() - loaded.solid.volume())).toBeLessThan(20);
+  });
+  it('rebuilds the surface as a last resort', () => {
+    const t = performance.now();
+    const m = rebuild({ pos: raw.pos, idx: raw.idx.slice(3000) }, 0.4)!;
+    console.log('rebuild', Math.round(performance.now() - t), 'ms', m.volume(), loaded.solid.volume());
+    expect(Math.abs(m.volume() / loaded.solid.volume() - 1)).toBeLessThan(0.02);
   });
   it('refuses a file without triangles', () => {
     expect(() => parseMesh(writeSTL(new Float32Array(0)), 'x.stl')).toThrow();
