@@ -45,6 +45,17 @@ try {
   await page.goto(url);
   await page.getByText('No cases yet').waitFor();
   await shot('0-home');
+  // The walkthrough video opens over the page, is really there, and closes again.
+  await page.getByRole('button', { name: /^Watch the demo/ }).click();
+  const film = page.locator('dialog.film video');
+  await film.waitFor();
+  for (const src of [await film.getAttribute('src'), await film.getAttribute('poster'), await film.locator('track').getAttribute('src')]) {
+    const r = await page.request.get(new URL(src, page.url()).href, { headers: { range: 'bytes=0-99' } });
+    assert(r.ok(), `${src} is served`);
+  }
+  await shot('0-film');
+  await page.keyboard.press('Escape');
+  await page.locator('dialog.film').waitFor({ state: 'detached' });
   await button('Open the demo case').click();
   await button('Use this orientation').waitFor({ timeout: 60000 });
   await button('Level automatically').click();
