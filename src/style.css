@@ -120,23 +120,6 @@ button.open:active:not(:disabled) { transform: none; }
 .acts button:hover { color: var(--ink); background: var(--field); }
 .acts .danger { color: #b3171a; }
 .empty { padding: 28px 0 8px; font-size: 18px; max-width: 34em; color: var(--soft); }
-/* The walkthrough video: a link in the header, a card for first-time visitors, and the player. */
-.watch { align-self: flex-start; gap: 10px; min-height: 0; margin-left: -6px; padding: 6px 14px 6px 6px; border-radius: 999px; color: #dbe4ec; font-size: 15px; font-weight: 550; }
-.watch:hover { background: #ffffff14; color: #fff; }
-.watch i { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; padding-left: 2px; background: #fff; color: var(--deep); box-shadow: 0 0 0 4px #ffffff24; }
-.watch small { font-size: 13.5px; font-weight: 450; color: #9fb0c0; font-variant-numeric: tabular-nums; }
-.filmcard { width: 100%; justify-content: flex-start; gap: 18px; margin-bottom: 10px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: linear-gradient(180deg, #fff, #f6f8fa); text-align: left; font-weight: 400; }
-.filmcard:hover { border-color: #b7c3cf; box-shadow: var(--lift); }
-.filmcard .thumb { position: relative; flex: none; width: min(42%, 248px); aspect-ratio: 16 / 9; border-radius: 8px; overflow: hidden; background: var(--deep); }
-.filmcard .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.filmcard .thumb i { position: absolute; inset: 0; margin: auto; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; padding-left: 3px; background: #ffffffeb; color: var(--deep); box-shadow: 0 6px 20px #050c1480; }
-.filmcard > span:last-child { display: grid; gap: 3px; }
-.filmcard strong { font-size: 17px; font-weight: 600; }
-.filmcard span span { color: var(--soft); }
-dialog.film { width: min(1120px, calc(100vw - 24px), calc((100dvh - 130px) * 16 / 9)); max-height: none; overflow: visible; background: #0b1118; }
-.film video { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 16px; background: #0b1118; }
-.film .icon { position: absolute; right: 0; top: -48px; color: #fff; }
-.film .icon:hover { background: #ffffff24; }
 .flow { display: grid; grid-template-columns: repeat(auto-fit, minmax(158px, 1fr)); gap: 10px; }
 .flow li { display: grid; align-content: start; gap: 3px; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: linear-gradient(180deg, #fff, #f6f8fa); }
 .flow li:hover { border-color: #b7c3cf; box-shadow: var(--lift); }
@@ -163,7 +146,6 @@ dialog h2 { font-size: 26px; }
 .drop span { color: var(--soft); font-size: 14px; }
 
 /* ---------- studio */
-/* The page behind the studio is dark too, so opening a case fades in from dark and not from white. */
 body:has(.studio) { background: var(--deep); }
 .studio { position: relative; height: 100%; overflow: hidden; background: var(--deep); }
 .stage { position: absolute; inset: 0; }
@@ -325,14 +307,7 @@ dd { text-align: right; font-variant-numeric: tabular-nums; font-weight: 550; }
   progress:indeterminate { animation: sweep 1.3s linear infinite; }
   .spin { animation: turn 0.7s linear infinite; }
 
-  .home > header > :is(h1, p, .row, .watch) { animation: rise 0.7s var(--ease) backwards; }
-  .home > header > .watch { animation-delay: 0.21s; }
-  .filmcard { animation: rise 0.5s var(--ease) backwards; transition: border-color 0.25s, box-shadow 0.3s var(--ease), translate 0.3s var(--ease); }
-  .filmcard:hover { translate: 0 -2px; }
-  .filmcard .thumb img { transition: scale 0.5s var(--ease); }
-  .filmcard:hover .thumb img { scale: 1.05; }
-  .watch i, .filmcard .thumb i { transition: scale 0.25s var(--ease); }
-  .watch:hover i, .filmcard:hover .thumb i { scale: 1.08; }
+  .home > header > :is(h1, p, .row) { animation: rise 0.7s var(--ease) backwards; }
   .home > header > p { animation-delay: 0.07s; }
   .home > header > .row { animation-delay: 0.14s; }
   .arch .metal { animation: rise 0.9s var(--ease) 0.05s backwards; }
