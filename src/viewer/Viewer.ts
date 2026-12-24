@@ -64,6 +64,10 @@ export class Viewer {
   private sepSurface: Surface | null = null;
   private sepSource: ShadedMesh | null = null;
   private lineMats: LineMaterial[] = [];
+  /** A camera move in progress: turn, re-centre and re-fit together. */
+  private fly: { t0: number; ms: number; q0: THREE.Quaternion; q1: THREE.Quaternion; c0: THREE.Vector3; c1: THREE.Vector3; d0: number; d1: number } | null = null;
+  private calm = matchMedia('(prefers-reduced-motion: reduce)');
+  private lastMove = 0;
 
   constructor(private el: HTMLElement) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
@@ -101,13 +105,19 @@ export class Viewer {
     this.scene.add(this.grid, this.jaw, this.sep, this.bars, this.part, this.cap, this.marks, this.lines, this.temp, this.cursor);
 
     this.controls = new TrackballControls(this.camera, cv);
-    this.controls.staticMoving = true;
+    // A short glide after turning or zooming, unless the person asked for less motion.
+    this.controls.staticMoving = this.calm.matches;
+    this.controls.dynamicDampingFactor = 0.24;
     this.controls.rotateSpeed = 3.2;
     this.controls.zoomSpeed = 1.4;
     this.controls.panSpeed = 0.5;
     this.controls.minDistance = 15;
     this.controls.maxDistance = 700;
-    this.controls.addEventListener('change', () => (this.dirty = true));
+    this.controls.addEventListener('change', () => {
+      this.dirty = true;
+      this.lastMove = performance.now();
+    });
+    cv.addEventListener('wheel', () => (this.fly = null), { passive: true });
 
     // Capture phase: decide what a press means before the camera controls see it.
     cv.addEventListener('pointerdown', this.onDown, true);
@@ -126,6 +136,7 @@ export class Viewer {
     this.off = useStore.subscribe((s, p) => this.sync(s, p));
     const loop = () => {
       this.frame = requestAnimationFrame(loop);
+      this.stepFly();
       this.controls.update();
       if (!this.dirty) return;
       this.dirty = false;
@@ -226,20 +237,61 @@ export class Viewer {
     this.lookAlong(VIEWS[name].d, VIEWS[name].up);
   }
 
-  private lookAlong(d: V3, up: V3) {
+  private lookAlong(d: V3, up: V3, how: 'glide' | 'arrive' | 'jump' = 'glide') {
     const s = this.s.surface;
-    const c = s ? mul(add(s.min, s.max), 0.5) : ([0, 0, 0] as V3);
+    const c = v3(s ? mul(add(s.min, s.max), 0.5) : ([0, 0, 0] as V3));
     const r = s ? dist(s.min, s.max) / 2 : 45;
     const h = this.el.clientHeight || 1;
     const f = this.free();
     const half = Math.tan((this.camera.fov * Math.PI) / 360) * Math.min(f.w / h, f.h / h);
-    const n = norm(d);
-    this.controls.target.copy(v3(c));
-    this.camera.position.copy(v3(mad(c, n, (r / half) * 0.86)));
-    this.camera.up.copy(v3(up));
-    this.camera.lookAt(v3(c));
-    this.controls.update();
+    const far = (r / half) * 0.86;
+    const eye = c.clone().add(v3(norm(d)).multiplyScalar(far));
+    const q1 = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(eye, c, v3(up)));
+    this.stopGlide();
+    if (how === 'jump' || this.calm.matches) {
+      this.place(q1, c, far);
+      this.fly = null;
+      return;
+    }
+    // A case that has just opened starts a little further off and settles in.
+    if (how === 'arrive') this.place(q1, c, far * 1.22);
+    this.fly = {
+      t0: performance.now(), ms: how === 'arrive' ? 900 : 620,
+      q0: this.camera.quaternion.clone(), q1,
+      c0: this.controls.target.clone(), c1: c,
+      d0: this.camera.position.distanceTo(this.controls.target), d1: far,
+    };
     this.dirty = true;
+  }
+
+  private place(q: THREE.Quaternion, c: THREE.Vector3, far: number) {
+    this.controls.target.copy(c);
+    this.camera.quaternion.copy(q);
+    this.camera.up.set(0, 1, 0).applyQuaternion(q);
+    this.camera.position.set(0, 0, far).applyQuaternion(q).add(c);
+    this.dirty = true;
+    this.lastMove = performance.now();
+  }
+
+  private stepFly() {
+    const f = this.fly;
+    if (!f) return;
+    const t = Math.min(1, (performance.now() - f.t0) / f.ms);
+    const k = 1 - (1 - t) ** 4;
+    this.place(f.q0.clone().slerp(f.q1, k), f.c0.clone().lerp(f.c1, k), f.d0 + (f.d1 - f.d0) * k);
+    if (t >= 1) this.fly = null;
+  }
+
+  /** Drop what is left of a glide, so it cannot fight a camera move. */
+  private stopGlide() {
+    const c = this.controls as unknown as { _lastAngle?: number; _lastRollAngle?: number };
+    c._lastAngle = 0;
+    c._lastRollAngle = 0;
+  }
+
+  /** True while the camera is still travelling or gliding to rest. */
+  get moving(): boolean {
+    return !!this.fly || performance.now() - this.lastMove < 140;
   }
 
   /** Direction from the case towards the eye. */
@@ -309,7 +361,7 @@ export class Viewer {
       this.pose(this.jaw, s.doc?.matrix ?? null);
     }
     if (!p || s.panel !== p.panel) this.applyOffset();
-    if (s.surface !== p?.surface && s.surface) this.look('occlusal');
+    if (s.surface !== p?.surface && s.surface) this.lookAlong(VIEWS.occlusal.d, VIEWS.occlusal.up, p?.surface ? 'glide' : 'arrive');
     const sep = bar ? s.seps[bar.id] : undefined;
     const oldSep = old && p ? p.seps[old.id] : undefined;
     if (sep !== oldSep || !p) {
@@ -547,6 +599,7 @@ export class Viewer {
 
   private onDown = (e: PointerEvent) => {
     this.down = { x: e.clientX, y: e.clientY, t: performance.now() };
+    this.fly = null;
     if (e.button !== 0 || !e.isPrimary) {
       // A second finger means the camera, not the tool.
       if (this.drag && this.drag.kind !== 'point') this.cancelDrag();

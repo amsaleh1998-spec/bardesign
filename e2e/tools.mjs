@@ -26,14 +26,16 @@ const bar = async () => {
   return d.bars.find((b) => b.id === d.active);
 };
 /** Screen spot of a point on the part, found by casting straight at it. */
-const spot = (x, y, side) =>
-  page.evaluate(([x, y, side]) => {
+const spot = async (x, y, side) => {
+  await idle();
+  return page.evaluate(([x, y, side]) => {
     const v = window.__viewer;
     const s = v.s.surface;
     const h = s.cast([x, y, side > 0 ? s.max[2] + 5 : s.min[2] - 5], [0, 0, -side]);
     return h && v.screen(h.p);
   }, [x, y, side]);
-const idle = () => page.waitForFunction(() => !document.querySelector('.busy'), null, { timeout: 60000 });
+};
+const idle = () => page.waitForFunction(() => !document.querySelector('.busy') && !window.__viewer?.moving, null, { timeout: 60000 });
 
 try {
   await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/`);
@@ -58,6 +60,7 @@ try {
 
   // A support by clicking in a channel, then one by hand, then remove it.
   await page.waitForTimeout(200);
+  await idle();
   const ch = await page.evaluate(async () => {
     const v = window.__viewer;
     return v.s.surface.min;
@@ -70,6 +73,7 @@ try {
   await button('Remove this support').click();
   assert.equal((await bar()).supports.length, 3);
   await button('Implant').click();
+  await idle();
   const top = await page.evaluate((t) => window.__viewer.screen(t), s0.top);
   await page.mouse.click(top.x, top.y + 6);
   await page.waitForFunction(() => window.__viewer.s.doc.bars[0].supports.length === 4, null, { timeout: 20000 });
@@ -77,6 +81,7 @@ try {
   assert(back.found, 'the click snapped to the channel');
   assert(Math.hypot(back.base[0] - s0.base[0], back.base[1] - s0.base[1]) < 0.4);
   // Drag its gold end: the axis leans.
+  await idle();
   const tip = await page.evaluate(() => {
     const v = window.__viewer;
     const q = v.s.doc.bars[0].supports.at(-1);
@@ -106,6 +111,7 @@ try {
   const drawn = (await bar()).margin.points.length;
   // Points: click the line to add one, right-click to remove it.
   await page.getByRole('radio', { name: 'Points' }).click();
+  await idle();
   const mid = await page.evaluate(() => {
     const v = window.__viewer;
     const m = v.s.doc.bars[0].margin.points;
@@ -148,6 +154,7 @@ try {
   await button('Refine').first().click();
   await button('Add').click();
   await page.waitForTimeout(100);
+  await idle();
   const on = await page.evaluate(() => {
     const v = window.__viewer;
     const b = v.s.doc.bars[1];

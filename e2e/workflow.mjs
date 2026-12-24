@@ -16,23 +16,25 @@ try {
   pw = require(`${execSync('npm root -g').toString().trim()}/playwright`);
 }
 const phone = process.argv.includes('--phone');
+// --calm runs as someone who has asked their system for less motion.
+const calm = process.argv.includes('--calm');
 const OUT = 'e2e/out';
 mkdirSync(OUT, { recursive: true });
 // E2E_URL=https://… runs against a copy that is already being served.
 const server = process.env.E2E_URL ? null : await preview({ preview: { port: 0, host: '127.0.0.1' }, logLevel: 'error' });
 const url = process.env.E2E_URL ?? `http://127.0.0.1:${server.httpServer.address().port}/`;
 const browser = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-const ctx = await browser.newContext({ viewport: phone ? { width: 390, height: 844 } : { width: 1360, height: 850 }, acceptDownloads: true });
+const ctx = await browser.newContext({ viewport: phone ? { width: 390, height: 844 } : { width: 1360, height: 850 }, acceptDownloads: true, reducedMotion: calm ? 'reduce' : 'no-preference' });
 const page = await ctx.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
 const t0 = Date.now();
 const log = (s) => console.log(`${((Date.now() - t0) / 1000).toFixed(1)}s ${s}`);
-const shot = (n) => page.screenshot({ path: `${OUT}/${phone ? 'phone-' : ''}${n}.png` });
+const shot = (n) => page.screenshot({ path: `${OUT}/${phone ? 'phone-' : ''}${calm ? 'calm-' : ''}${n}.png` });
 const button = (name, exact = true) => page.getByRole('button', { name, exact });
 const idle = async () => {
-  await page.waitForFunction(() => !document.querySelector('.busy, [aria-busy=true]'), null, { timeout: 60000 });
+  await page.waitForFunction(() => !document.querySelector('.busy, [aria-busy=true]') && !window.__viewer?.moving, null, { timeout: 60000 });
 };
 const settled = async () => {
   await page.waitForTimeout(260);
@@ -65,6 +67,7 @@ try {
   await shot('3-margin');
   // Drag one margin point, then take it back.
   if (!phone) {
+    await idle();
     const spot = await page.evaluate(() => {
       const v = window.__viewer;
       const m = v.s.doc.bars[0].margin.points;
@@ -110,9 +113,9 @@ try {
 
   for (const [name, file] of [['Bar 1 STL', 'bar'], ['Teeth STL', 'teeth']]) {
     const [d] = await Promise.all([page.waitForEvent('download', { timeout: 60000 }), button(name).click()]);
-    await d.saveAs(`${OUT}/saved-${file}.stl`);
-    const n = readFileSync(`${OUT}/saved-${file}.stl`).readUInt32LE(80);
-    assert.equal(statSync(`${OUT}/saved-${file}.stl`).size, 84 + n * 50);
+    await d.saveAs(`${OUT}/saved-${phone ? 'phone-' : ''}${calm ? 'calm-' : ''}${file}.stl`);
+    const n = readFileSync(`${OUT}/saved-${phone ? 'phone-' : ''}${calm ? 'calm-' : ''}${file}.stl`).readUInt32LE(80);
+    assert.equal(statSync(`${OUT}/saved-${phone ? 'phone-' : ''}${calm ? 'calm-' : ''}${file}.stl`).size, 84 + n * 50);
     log(`${d.suggestedFilename()}: ${n} triangles`);
   }
   await page.locator('#v-l').fill('12');
