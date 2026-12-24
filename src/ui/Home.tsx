@@ -1,14 +1,25 @@
 import { Archive, ArchiveRestore, Box, FolderOpen, Plus, Search, Trash2, Upload, X } from 'lucide-react';
-import { createElement, useEffect, useRef, useState } from 'react';
+import { createElement, useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { CaseDoc, CaseStatus } from '../db';
 import { ACCEPT } from '../geom/files';
 import { createCase, deleteForever, isRemembered, openCase, openDemo, setStatus, STEPS, useStore } from '../store';
-import logo from '../logo.webp';
+import bar from '../bar.webp';
+import teeth from '../teeth.webp';
 
 const TABS: { id: CaseStatus; name: string; empty: string }[] = [
   { id: 'active', name: 'Active', empty: 'No active cases. Start one from a hybrid or All-on-X file.' },
   { id: 'archived', name: 'Archived', empty: 'Nothing archived yet. Archive a finished case to clear it off the bench.' },
   { id: 'trash', name: 'Trash', empty: 'The trash is empty.' },
+];
+
+/** What happens at each step, for someone who has not opened a case yet. */
+const DOES = [
+  'Level the arch on its biting plane.',
+  'Find the screw channels.',
+  'Mark where the bar ends.',
+  'Shape the bar, Classic or Rail.',
+  'Set the cement gap, retention and undercuts.',
+  'Save the bar and the teeth as STL.',
 ];
 
 const when = (t: number) =>
@@ -57,7 +68,7 @@ export function Home() {
             }}
           />
         </div>
-        <img className="arch" src={logo} width={776} height={517} alt="" />
+        <Arch />
       </header>
       <main>
         <div className="bar">
@@ -75,8 +86,8 @@ export function Home() {
         </div>
         {list.length > 0 ? (
           <ul className="cases">
-            {list.map((c) => (
-              <Row key={c.id} c={c} />
+            {list.map((c, i) => (
+              <Row key={c.id} c={c} i={i} />
             ))}
           </ul>
         ) : (
@@ -85,6 +96,17 @@ export function Home() {
               {here.length ? `No case matches “${q}”.` : first ? 'No cases yet. Add your own scan, or open the demo case to try every step.' : TABS.find((t) => t.id === tab)!.empty}
             </p>
           )
+        )}
+        {first && (
+          <ol className="flow" aria-label="The six steps of a case">
+            {STEPS.map((n, i) => (
+              <li key={n} style={{ '--i': i } as CSSProperties}>
+                <b aria-hidden="true">{i + 1}</b>
+                <strong>{n}</strong>
+                <span>{DOES[i]}</span>
+              </li>
+            ))}
+          </ol>
         )}
         <p className="foot">
           {isRemembered()
@@ -97,7 +119,7 @@ export function Home() {
   );
 }
 
-function Row({ c }: { c: CaseDoc }) {
+function Row({ c, i }: { c: CaseDoc; i: number }) {
   const [sure, setSure] = useState(false);
   const canOpen = c.status !== 'trash';
   const text = (
@@ -108,13 +130,20 @@ function Row({ c }: { c: CaseDoc }) {
         <span>{[c.patient, c.fileName, mb(c.fileSize)].filter(Boolean).join(', ')}</span>
       </span>
       <span className="where">
-        <span>{STEPS[c.step - 1]}</span>
+        <span>
+          <span className="dots" aria-hidden="true">
+            {STEPS.map((n, k) => (
+              <i key={n} className={k < c.step ? 'on' : undefined} />
+            ))}
+          </span>
+          {STEPS[c.step - 1]}
+        </span>
         <span>{when(c.updated)}</span>
       </span>
     </>
   );
   return (
-    <li>
+    <li style={{ '--i': Math.min(i, 12) } as CSSProperties}>
       {canOpen ? (
         <button type="button" className="open" onClick={() => void openCase(c.id)}>
           {text}
@@ -230,5 +259,45 @@ function NewCaseDialog({ onClose }: { onClose: () => void }) {
         </div>
       </form>
     </dialog>
+  );
+}
+
+/** The finished case drawn apart: the teeth float over the bar, and seat on it when pointed at. */
+function Arch() {
+  const svg = useRef<SVGSVGElement>(null);
+  useEffect(() => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const el = svg.current!;
+    const head = el.closest('header')!;
+    const teethEl = el.querySelector<SVGElement>('.teeth')!;
+    const guides = el.querySelector<SVGElement>('.guides')!;
+    let seated = false, y = -44, last = performance.now(), frame = 0;
+    const over = (e: Event) => (seated = !!(e.target as Element).closest('.arch, .main'));
+    const out = () => (seated = false);
+    head.addEventListener('pointerover', over);
+    head.addEventListener('pointerleave', out);
+    const tick = (now: number) => {
+      frame = requestAnimationFrame(tick);
+      const goal = seated ? 62 : Math.sin(now / 950) * 5 - 5;
+      y += (goal - y) * (1 - Math.exp(-Math.min(64, now - last) / (seated ? 90 : 160)));
+      last = now;
+      teethEl.style.transform = `translateY(${y.toFixed(2)}px)`;
+      guides.style.opacity = String(Math.max(0, Math.min(0.85, 0.85 - y / 36)));
+    };
+    frame = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(frame);
+      head.removeEventListener('pointerover', over);
+      head.removeEventListener('pointerleave', out);
+    };
+  }, []);
+  return (
+    <svg ref={svg} className="arch" viewBox="0 -30 776 577" aria-hidden="true">
+      <g className="guides">
+        <path d="M132 230V330M384 240V344M636 222V320" />
+      </g>
+      <image className="metal" href={bar} x="0" y="306" width="776" height="211" />
+      <image className="teeth" href={teeth} x="0" y="0" width="776" height="270" />
+    </svg>
   );
 }

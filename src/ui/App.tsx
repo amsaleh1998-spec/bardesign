@@ -12,6 +12,7 @@ export function App() {
       {open ? <Studio /> : <Home />}
       {!open && busy && (
         <div className="toast" role="status">
+          <i className="spin" aria-hidden="true" />
           {busy.label}
         </div>
       )}

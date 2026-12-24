@@ -1,5 +1,5 @@
 import { Minus, Plus } from 'lucide-react';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 
 const round = (v: number, step: number) => {
   const d = step >= 1 ? 0 : step >= 0.1 ? 1 : 2;
@@ -68,7 +68,7 @@ export function Stepper(p: NumProps) {
 /** A value on a track, for feeling out a range. */
 export function Slider(p: NumProps) {
   return (
-    <div className="slider">
+    <div className="slider" style={{ '--p': `${((p.value - p.min) / (p.max - p.min || 1)) * 100}%` } as CSSProperties}>
       <label htmlFor={p.id + '-n'}>{p.label}</label>
       <span className="num">
         <NumberBox {...p} id={p.id + '-n'} />
@@ -95,7 +95,12 @@ export function Choice<T extends string>({ label, value, options, onChange }: {
   onChange: (v: T) => void;
 }) {
   return (
-    <div className="choice" role="radiogroup" aria-label={label}>
+    <div
+      className="choice"
+      role="radiogroup"
+      aria-label={label}
+      style={{ '--n': options.length, '--i': Math.max(0, options.findIndex((o) => o.id === value)) } as CSSProperties}
+    >
       {options.map((o) => (
         <button key={o.id} type="button" role="radio" aria-checked={o.id === value} onClick={() => onChange(o.id)}>
           {o.name}

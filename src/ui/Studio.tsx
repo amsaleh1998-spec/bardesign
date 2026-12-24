@@ -1,5 +1,5 @@
-import { ArrowLeft, ChevronDown, ChevronUp, Redo2, Undo2 } from 'lucide-react';
-import { useEffect, useRef } from 'react';
+import { ArrowLeft, Check, ChevronDown, Redo2, Undo2 } from 'lucide-react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import {
   activeBar, blocked, cancel, closeCase, goto, redo, removePoint, removeSupport, renameCase, STEPS, undo, useStore,
 } from '../store';
@@ -40,6 +40,27 @@ export function Studio() {
     document.querySelector('nav [aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   }, [step]);
 
+  // The white marker slides to the current step.
+  const steps = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const el = steps.current!;
+    const place = () => {
+      const b = el.querySelector<HTMLElement>('[aria-current]');
+      if (!b) return;
+      el.style.setProperty('--x', `${b.offsetLeft}px`);
+      el.style.setProperty('--w', `${b.offsetWidth}px`);
+    };
+    place();
+    const ro = new ResizeObserver(place);
+    ro.observe(el);
+    void document.fonts?.ready.then(place);
+    const id = requestAnimationFrame(() => el.classList.add('live'));
+    return () => {
+      ro.disconnect();
+      cancelAnimationFrame(id);
+    };
+  }, [step]);
+
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement).closest('input, dialog')) return;
@@ -72,11 +93,12 @@ export function Studio() {
           <ArrowLeft size={20} />
         </button>
         <input id="case-label" className="name" aria-label="Case label" value={doc.label} onChange={(e) => renameCase(e.target.value)} />
-        <nav aria-label="Steps">
+        <nav aria-label="Steps" ref={steps}>
           {STEPS.map((n, i) => {
             const why = blocked(state, i + 1);
             return (
               <button key={n} type="button" disabled={!!why || !!busy} title={why ?? undefined} aria-current={step === i + 1 ? 'step' : undefined} onClick={() => goto(i + 1)}>
+                <i aria-hidden="true">{i + 1 < step ? <Check size={12} strokeWidth={3} /> : i + 1}</i>
                 {n}
               </button>
             );
@@ -101,7 +123,7 @@ export function Studio() {
           <h2>{STEPS[step - 1]}</h2>
           <span>Step {step} of 6</span>
           <button type="button" className="icon" aria-expanded={panel} aria-label={panel ? 'Hide the panel' : 'Show the panel'} onClick={() => useStore.setState({ panel: !panel })}>
-            {panel ? <ChevronDown size={20} /> : <ChevronUp size={20} />}
+            <ChevronDown size={20} />
           </button>
         </div>
         {panel && busy && (
