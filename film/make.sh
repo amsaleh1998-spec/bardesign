@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Makes the walkthrough video from a hybrid scan: speaks the narration, films the built app
+# Makes the demo video from a hybrid scan: speaks the narration, films the built app
 # frame by frame, then adds camera moves, cursor, voice and captions.
 #
 #   film/make.sh path/to/scan.stl [work folder]
 #
 # Needs ffmpeg, Playwright with Chromium, and Python with:
 #   pip install kokoro-onnx soundfile opencv-python-headless pillow numpy fonttools brotli
-# The result is <work folder>/out/demo.mp4, demo.vtt and poster.jpg. Check it, then copy
-# them to public/walkthrough.mp4, .vtt and .jpg. The scan itself is never copied into the repo.
+# The result is <work folder>/out/demo.mp4, with captions in demo.vtt and a still in poster.jpg.
+# The scan itself is never copied into the repo.
 set -euo pipefail
 SCAN=$(realpath "$1"); WORK=$(realpath -m "${2:-.film}"); HERE=$(cd "$(dirname "$0")" && pwd); ROOT=$(dirname "$HERE")
 export PORT=${PORT:-4996} NODE_PATH=${NODE_PATH:-$(npm root -g)}
