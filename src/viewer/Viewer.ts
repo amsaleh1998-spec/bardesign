@@ -398,7 +398,8 @@ export class Viewer {
     this.jaw.visible = s.view.jaw && !!s.jaw;
     this.sep.visible = (step === 4 || step === 5) && !!sep && s.view.separator;
     this.part.visible = has && !done && (step < 4 || s.view.part);
-    ghost(this.part.material, step >= 4 ? 0.22 : s.view.xray || (step === 2 && s.selected) ? 0.42 : 1);
+    // Seeing through the teeth belongs to the supports step: the margin line is drawn on the solid part.
+    ghost(this.part.material, step >= 4 ? 0.22 : step === 2 && (s.view.xray || s.selected) ? 0.42 : 1);
     this.bars.visible = done && s.view.bar;
     this.cap.visible = done && s.view.cap;
     ghost(this.cap.material, s.view.capOpacity);

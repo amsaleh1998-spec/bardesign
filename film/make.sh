@@ -4,6 +4,8 @@
 #
 #   film/make.sh path/to/scan.stl [work folder]
 #
+# DESIGN=path/to/design.json films a particular bar instead of the one in film/design.json.
+#
 # Needs ffmpeg, Playwright with Chromium, and Python with:
 #   pip install kokoro-onnx soundfile opencv-python-headless pillow numpy fonttools brotli
 # The result is <work folder>/out/demo.mp4, with captions in demo.vtt and a still in poster.jpg.
@@ -12,6 +14,7 @@ set -euo pipefail
 SCAN=$(realpath "$1"); WORK=$(realpath -m "${2:-.film}"); HERE=$(cd "$(dirname "$0")" && pwd); ROOT=$(dirname "$HERE")
 export PORT=${PORT:-4996} NODE_PATH=${NODE_PATH:-$(npm root -g)}
 mkdir -p "$WORK"/{in,tts,vo,out,site}; cp "$SCAN" "$WORK/in/hybrid-scan.stl"
+if [ -n "${DESIGN:-}" ]; then cp "$DESIGN" "$WORK/in/design.json"; else rm -f "$WORK/in/design.json"; fi
 
 # The app as built, served from the work folder next to the closing card.
 (cd "$ROOT" && npm run build >/dev/null); rm -rf "$WORK/site/bardesign"; cp -r "$ROOT/dist" "$WORK/site/bardesign"

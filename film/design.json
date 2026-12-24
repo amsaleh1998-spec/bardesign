@@ -1,0 +1,11 @@
+{
+ "about": "The bar the demo designs. To film a particular bar, put a file like this one in the work folder as in/design.json: 'margin' lists points of the proposed line to drag, as {from, to} positions, and 'strokes' lists brush strokes, as {size, amount, dabs}, all in millimetres in the scan's working frame. Such a file describes one scan, so it stays out of the repository.",
+ "form": {
+  "height": 3.5,
+  "topTaper": 4
+ },
+ "cementGap": 0.08,
+ "grooves": 3,
+ "margin": [],
+ "strokes": []
+}
