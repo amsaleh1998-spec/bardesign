@@ -11,7 +11,7 @@ import { add, basis, dist, dot, lerp3, mad, mul, norm, sub, type M4, type V3 } f
 import { activeBar, addDabs, addMark, addSupport, drawStroke, removePoint, selectSupport, setMargin, updateSupport, useStore, type State } from '../store';
 
 const C = {
-  ground: 0x17353b, grid: 0x2c5058, stone: 0xe9e4d6, wax: 0xe8567a, shoulder: 0xd94d70, under: 0x2f6bff, thin: 0xf2b134,
+  ground: 0x1e2a36, grid: 0x35475a, stone: 0xe9e4d6, wax: 0xe8567a, shoulder: 0xd94d70, under: 0x2f6bff, thin: 0xf2b134,
   open: 0xd01717, margin: 0xd94d70, metal: 0xa9b0b6, gold: 0xf2b134, line: 0xe0315c, jaw: 0xd98f86, white: 0xffffff,
 };
 const TAG = [C.wax, C.shoulder, C.under, C.thin, C.open, C.margin].map((c) => new THREE.Color(c));
@@ -186,10 +186,10 @@ export class Viewer {
     }
     const seg = (p: THREE.Vector3[], c: number) =>
       new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(p), new THREE.LineBasicMaterial({ color: c }));
-    g.add(seg(thin, C.grid), seg(axis, 0x7fa3aa));
+    g.add(seg(thin, C.grid), seg(axis, 0x8499ae));
     const arrow = new THREE.ArrowHelper(new THREE.Vector3(0, 0, 1), new THREE.Vector3(), 12, C.gold, 3.4, 2);
     g.add(arrow);
-    const tag = this.label('Teeth face this way', C.gold, '#1a2b2f', 1.5);
+    const tag = this.label('Teeth face this way', C.gold, '#1a2430', 1.5);
     tag.position.set(0, 0, 15);
     g.add(tag);
     return g;
@@ -259,7 +259,7 @@ export class Viewer {
     // Fit the free area, where the case is.
     const k = Math.min(c.width / (f.w * dpr), c.height / (f.h * dpr));
     const x = c.getContext('2d')!;
-    x.fillStyle = '#17353b';
+    x.fillStyle = '#1e2a36';
     x.fillRect(0, 0, 320, 200);
     x.drawImage(src, c.width / 2 - f.x * dpr * k, c.height / 2 - f.y * dpr * k, src.width * k, src.height * k);
     return c.toDataURL('image/jpeg', 0.75);
@@ -413,7 +413,7 @@ export class Viewer {
     if (step === 1)
       s.doc?.marks.forEach((p, i) => {
         this.marks.add(this.ball(p, 0.55, C.line));
-        const l = this.label(String(i + 1), C.white, '#1a2b2f');
+        const l = this.label(String(i + 1), C.white, '#1a2430');
         l.position.copy(v3([p[0], p[1], p[2] + 3]));
         this.marks.add(l);
       });
@@ -432,7 +432,7 @@ export class Viewer {
           this.marks.add(this.fat(this.ring(q.top, ax, q.channelRadius), col, w, o));
         }
         if (on) this.marks.add(this.ball(q.base, 0.7, C.gold), this.ball(tip, 0.7, C.gold));
-        const l = this.label(String(i + 1).padStart(2, '0'), on ? C.gold : 0x10262b, on ? '#10262b' : '#ffffff');
+        const l = this.label(String(i + 1).padStart(2, '0'), on ? C.gold : 0x16202b, on ? '#16202b' : '#ffffff');
         l.position.copy(v3(mad(tip, ax, 1.8)));
         l.userData.support = q.id;
         this.marks.add(l);
@@ -440,7 +440,7 @@ export class Viewer {
     if (step === 6)
       for (const r of s.result?.report.bars ?? []) {
         if (!r.minSectionAt) continue;
-        const l = this.label(`Thinnest: ${r.minSection.toFixed(1)} mm²`, 0xffffff, '#10262b', 1.2);
+        const l = this.label(`Thinnest: ${r.minSection.toFixed(1)} mm²`, 0xffffff, '#16202b', 1.2);
         const c = r.minSectionAt;
         const out = norm([c[0], c[1], 0]);
         const at = mad(c, out, 12);
@@ -457,7 +457,7 @@ export class Viewer {
       if (!b.margin.points.length) continue;
       const pts = marginOnSurface(s.surface, b.margin.points, b.margin.closed, 0.4).map((q) => this.lift(s.surface!, q.p));
       if (b.margin.closed && pts.length) pts.push(pts[0]);
-      const col = on ? C.line : 0x7fa3aa;
+      const col = on ? C.line : 0x8499ae;
       if (pts.length > 1) {
         this.lines.add(this.fat(pts, col, on ? 4 : 2.5));
         this.lines.add(this.fat(pts, col, 1.5, { depthTest: false, opacity: 0.16 }));

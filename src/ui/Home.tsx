@@ -3,6 +3,7 @@ import { createElement, useEffect, useRef, useState } from 'react';
 import type { CaseDoc, CaseStatus } from '../db';
 import { ACCEPT } from '../geom/files';
 import { createCase, deleteForever, isRemembered, openCase, openDemo, setStatus, STEPS, useStore } from '../store';
+import logo from '../logo.webp';
 
 const TABS: { id: CaseStatus; name: string; empty: string }[] = [
   { id: 'active', name: 'Active', empty: 'No active cases. Start one from a hybrid or All-on-X file.' },
@@ -56,7 +57,7 @@ export function Home() {
             }}
           />
         </div>
-        <Arch />
+        <img className="arch" src={logo} width={776} height={517} alt="" />
       </header>
       <main>
         <div className="bar">
@@ -229,37 +230,5 @@ function NewCaseDialog({ onClose }: { onClose: () => void }) {
         </div>
       </form>
     </dialog>
-  );
-}
-
-/** The two halves of a finished case, drawn apart: teeth above, bar on its implants below. */
-function Arch() {
-  const teeth = [13, 11, 12, 11, 11, 16, 15];
-  const shapes: React.ReactNode[] = [];
-  for (const s of [-1, 1]) {
-    let x = 210;
-    teeth.forEach((w, i) => {
-      const k = w * 1.72;
-      const y = 40 + (1 - Math.cos((x - 210 + k / 2) / 150)) * 46;
-      const h = 44 - i * 1.4;
-      const x0 = s > 0 ? x : 420 - x - k;
-      shapes.push(<path key={`${s}${i}`} d={`M${x0 + 1.2} ${y + h}q-2 -${h * 0.6} 2.5 -${h - 5}q${k / 2 - 3.5} -${i > 2 ? 9 : 4} ${k - 7.4} 0q4.5 ${h * 0.4} 2.5 ${h - 5}z`} />);
-      x += k;
-    });
-  }
-  return (
-    <svg className="arch" viewBox="0 0 420 260" aria-hidden="true">
-      <g fill="#f1ecdf">{shapes}</g>
-      <path d="M53 112Q210 40 367 112L372 138Q210 66 48 138z" fill="#e8567a" />
-      <path d="M62 172Q210 104 358 172L356 200Q210 134 64 200z" fill="#c3cacf" />
-      <path d="M62 172Q210 104 358 172L357.500 179Q210 111 62.500 179z" fill="#eef1f2" />
-      {[92, 160, 260, 328].map((x, i) => (
-        <g key={x} transform={`translate(${x} ${i % 3 ? 158 : 178}) rotate(${[9, 2, -2, -9][i]})`}>
-          <rect x="-9" y="8" width="18" height="14" rx="2" fill="#98a3a9" />
-          <path d="M-7 25h14l-2 44q-5 8 -10 0z" fill="#f2b134" />
-          <path d="M-7 33l14 4M-6.500 42l13 4M-6 51l12 4M-5 60l10 4" stroke="#b37a10" strokeWidth="2.500" />
-        </g>
-      ))}
-    </svg>
   );
 }
