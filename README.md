@@ -36,7 +36,7 @@ No environment variables and no secrets are needed.
 film/make.sh path/to/hybrid-scan.stl   # about 15 minutes; needs ffmpeg, Playwright and the Python packages named in the script
 ```
 
-The script speaks the lines in `film/lines.json` with an open text-to-speech voice, drives the app frame by frame (`film/record.cjs` is the script of what happens on screen, paced by the narration), then adds camera moves, the cursor, the voice and captions (`film/post.py`, `film/camera.py`). The result is `.film/out/demo.mp4`, with captions in `demo.vtt`. The scan stays outside the repository.
+The script speaks the lines in `film/lines.json` with an open text-to-speech voice, drives the app frame by frame (`film/record.cjs` is the script of what happens on screen, paced by the narration), then adds camera moves, the cursor, the voice and captions (`film/post.py`, `film/camera.py`). `film/design.json` is the bar the demo designs: its height, taper and grooves. To film a particular bar, pass `DESIGN=path/to/design.json` with that bar's margin points to drag and brush strokes to lay; such a file describes one scan, so it stays outside the repository too. `DRY=1 node film/record.cjs <work folder>` walks the case without filming, to check a change quickly. The result is `.film/out/demo.mp4`, with captions in `demo.vtt`. The scan stays outside the repository.
 
 ## How it is put together
 
