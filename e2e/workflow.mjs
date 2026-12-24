@@ -18,8 +18,9 @@ try {
 const phone = process.argv.includes('--phone');
 const OUT = 'e2e/out';
 mkdirSync(OUT, { recursive: true });
-const server = await preview({ preview: { port: 0, host: '127.0.0.1' }, logLevel: 'error' });
-const url = `http://127.0.0.1:${server.httpServer.address().port}/`;
+// E2E_URL=https://… runs against a copy that is already being served.
+const server = process.env.E2E_URL ? null : await preview({ preview: { port: 0, host: '127.0.0.1' }, logLevel: 'error' });
+const url = process.env.E2E_URL ?? `http://127.0.0.1:${server.httpServer.address().port}/`;
 const browser = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const ctx = await browser.newContext({ viewport: phone ? { width: 390, height: 844 } : { width: 1360, height: 850 }, acceptDownloads: true });
 const page = await ctx.newPage();
@@ -137,6 +138,6 @@ try {
   process.exitCode = 1;
 } finally {
   await browser.close();
-  await new Promise((r) => server.httpServer.close(r));
+  if (server) await new Promise((r) => server.httpServer.close(r));
   process.exit();
 }
