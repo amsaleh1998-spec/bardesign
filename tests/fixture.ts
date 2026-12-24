@@ -1,0 +1,20 @@
+import { readFileSync } from 'node:fs';
+import { parseMesh } from '../src/geom/files';
+import { initKernel, toSolid } from '../src/geom/kernel';
+import { proposeMargin } from '../src/geom/margin';
+import { levelAutomatically } from '../src/geom/orient';
+import { findSupports } from '../src/geom/supports';
+import { Surface, transformTri } from '../src/geom/surface';
+import { newBar } from '../src/geom/types';
+
+await initKernel();
+const b = readFileSync('samples/demo.stl');
+export const raw = parseMesh(b.buffer.slice(b.byteOffset, b.byteOffset + b.length) as ArrayBuffer, 'demo.stl');
+export const loaded = toSolid(raw);
+export const M = levelAutomatically(raw, loaded.solid);
+export const work = new Surface(transformTri(M, raw));
+export const solid = loaded.solid.transform(M as never);
+export const supports = findSupports(work);
+export const bar = newBar(1);
+bar.supports = supports;
+bar.margin = { points: proposeMargin(work, supports), closed: true };
