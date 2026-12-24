@@ -1,4 +1,4 @@
-import { Archive, ArchiveRestore, Box, FolderOpen, Plus, Search, Trash2, Upload, X } from 'lucide-react';
+import { Archive, ArchiveRestore, Box, FolderOpen, Play, Plus, Search, Trash2, Upload, X } from 'lucide-react';
 import { createElement, useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { CaseDoc, CaseStatus } from '../db';
 import { ACCEPT } from '../geom/files';
@@ -11,6 +11,9 @@ const TABS: { id: CaseStatus; name: string; empty: string }[] = [
   { id: 'archived', name: 'Archived', empty: 'Nothing archived yet. Archive a finished case to clear it off the bench.' },
   { id: 'trash', name: 'Trash', empty: 'The trash is empty.' },
 ];
+
+/** How long the walkthrough video in public/ runs. */
+const FILM_LENGTH = '2 min';
 
 /** What happens at each step, for someone who has not opened a case yet. */
 const DOES = [
@@ -32,6 +35,7 @@ export function Home() {
   const [tab, setTab] = useState<CaseStatus>('active');
   const [q, setQ] = useState('');
   const [adding, setAdding] = useState(false);
+  const [film, setFilm] = useState(false);
   const many = useRef<HTMLInputElement>(null);
   const here = cases.filter((c) => c.status === tab);
   const list = here.filter((c) => `${c.label} ${c.patient} ${c.fileName}`.toLowerCase().includes(q.trim().toLowerCase()));
@@ -68,6 +72,12 @@ export function Home() {
             }}
           />
         </div>
+        <button type="button" className="watch" onClick={() => setFilm(true)}>
+          <i aria-hidden="true">
+            <Play size={13} fill="currentColor" />
+          </i>
+          Watch the demo <small>{FILM_LENGTH}</small>
+        </button>
         <Arch />
       </header>
       <main>
@@ -98,6 +108,20 @@ export function Home() {
           )
         )}
         {first && (
+          <button type="button" className="filmcard" onClick={() => setFilm(true)}>
+            <span className="thumb">
+              <img src="./walkthrough.jpg" alt="" loading="lazy" />
+              <i aria-hidden="true">
+                <Play size={18} fill="currentColor" />
+              </i>
+            </span>
+            <span>
+              <strong>Watch a whole case, start to finish</strong>
+              <span>One scan becomes a bar and its teeth, in six narrated steps and under two minutes.</span>
+            </span>
+          </button>
+        )}
+        {first && (
           <ol className="flow" aria-label="The six steps of a case">
             {STEPS.map((n, i) => (
               <li key={n} style={{ '--i': i } as CSSProperties}>
@@ -115,6 +139,7 @@ export function Home() {
         </p>
       </main>
       {adding && <NewCaseDialog onClose={() => setAdding(false)} />}
+      {film && <Film onClose={() => setFilm(false)} />}
     </div>
   );
 }
@@ -258,6 +283,23 @@ function NewCaseDialog({ onClose }: { onClose: () => void }) {
           </button>
         </div>
       </form>
+    </dialog>
+  );
+}
+
+/** The narrated walkthrough, played over the page. */
+function Film({ onClose }: { onClose: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => ref.current?.showModal(), []);
+  return (
+    // A click on the dimmed page around the video closes it.
+    <dialog ref={ref} className="film" aria-label="BarDesign walkthrough" onClose={onClose} onClick={(e) => e.target === ref.current && ref.current.close()}>
+      <video src="./walkthrough.mp4" poster="./walkthrough.jpg" controls autoPlay playsInline>
+        <track kind="captions" src="./walkthrough.vtt" srcLang="en" label="English" />
+      </video>
+      <button type="button" className="icon" aria-label="Close the video" onClick={() => ref.current?.close()}>
+        <X size={22} />
+      </button>
     </dialog>
   );
 }

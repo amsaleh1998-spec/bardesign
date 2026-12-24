@@ -28,6 +28,16 @@ npm run demo     # regenerate the demo arch (samples/demo.stl, public/demo.json)
 
 No environment variables and no secrets are needed.
 
+## The walkthrough video
+
+The home page plays `public/walkthrough.mp4`, a narrated run through one whole case, with captions in `walkthrough.vtt`. It is filmed from the built app, so it goes out of date when the interface changes. To make it again:
+
+```sh
+film/make.sh path/to/hybrid-scan.stl   # about 15 minutes; needs ffmpeg, Playwright and the Python packages named in the script
+```
+
+The script speaks the lines in `film/lines.json` with an open text-to-speech voice, drives the app frame by frame (`film/record.cjs` is the script of what happens on screen, paced by the narration), then adds camera moves, the cursor, the voice and captions (`film/post.py`, `film/camera.py`). Look at the result in `.film/out/`, then copy `demo.mp4`, `demo.vtt` and `poster.jpg` to `public/walkthrough.mp4`, `.vtt` and `.jpg`. The scan stays outside the repository.
+
 ## How it is put together
 
 | Path | What it does |
@@ -37,5 +47,6 @@ No environment variables and no secrets are needed.
 | `src/store.ts` | App state, undo, and everything a button does. |
 | `src/viewer` | three.js scene and pointer tools. |
 | `src/ui` | React panels. |
+| `film` | Makes the walkthrough video from the built app. |
 
 Lengths are millimetres. After step 1 the working frame has +Z towards the opposing teeth and +Y to the front.
